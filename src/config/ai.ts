@@ -4,6 +4,7 @@ export interface ModelOption {
   description: string;
   badge?: string;
   maxTokens: number;
+  contextWindow: number;
 }
 
 export const AVAILABLE_MODELS: ModelOption[] = [
@@ -13,6 +14,7 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     description: 'Most intelligent & balanced model for coding and reasoning',
     badge: 'Recommended',
     maxTokens: 8192,
+    contextWindow: 200_000,
   },
   {
     id: 'claude-3-7-sonnet-20250219',
@@ -20,6 +22,7 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     description: 'Hybrid reasoning architecture with advanced thinking mode',
     badge: 'Reasoning',
     maxTokens: 8192,
+    contextWindow: 200_000,
   },
   {
     id: 'claude-3-5-haiku-20241022',
@@ -27,6 +30,7 @@ export const AVAILABLE_MODELS: ModelOption[] = [
     description: 'Lightning-fast responses for quick questions and editing',
     badge: 'Fast',
     maxTokens: 4096,
+    contextWindow: 200_000,
   },
 ];
 

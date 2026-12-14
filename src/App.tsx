@@ -1,6 +1,9 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { lastAssistantMessageIsCompleteWithToolCalls } from 'ai';
+import {
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  lastAssistantMessageIsCompleteWithToolCalls,
+} from 'ai';
 import { ChevronDown, AlertCircle, X } from 'lucide-react';
 import { AI_CONFIG } from './config/ai';
 import type { MyUIMessage } from './types/ai';
@@ -32,9 +35,12 @@ export default function App() {
     error,
     setMessages,
     addToolOutput,
+    addToolApprovalResponse,
   } = useChat<MyUIMessage>({
-    // Automatically submit when all tool results are ready
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+    // Automatically submit when all tool results or approval responses are ready
+    sendAutomaticallyWhen: ({ messages: currentMessages }) =>
+      lastAssistantMessageIsCompleteWithToolCalls({ messages: currentMessages }) ||
+      lastAssistantMessageIsCompleteWithApprovalResponses({ messages: currentMessages }),
 
     // Process real-time custom data parts and transient notifications from stream
     onData(dataPart: any) {
@@ -53,21 +59,30 @@ export default function App() {
       }
 
       if (toolCall.toolName === 'getLocation') {
-        const sampleCities = [
-          'Tokyo, Japan',
-          'San Francisco, CA',
-          'London, UK',
-          'New York, NY',
-          'Bengaluru, India',
-        ];
-        const randomCity = sampleCities[Math.floor(Math.random() * sampleCities.length)];
+        try {
+          const sampleCities = [
+            'Tokyo, Japan',
+            'San Francisco, CA',
+            'London, UK',
+            'New York, NY',
+            'Bengaluru, India',
+          ];
+          const randomCity = sampleCities[Math.floor(Math.random() * sampleCities.length)];
 
-        // Supply output without await to prevent potential deadlocks per SDK docs
-        addToolOutput({
-          tool: 'getLocation',
-          toolCallId: toolCall.toolCallId,
-          output: randomCity,
-        });
+          // Supply output without await to prevent potential deadlocks per SDK docs
+          addToolOutput({
+            tool: 'getLocation',
+            toolCallId: toolCall.toolCallId,
+            output: randomCity,
+          });
+        } catch {
+          addToolOutput({
+            tool: 'getLocation',
+            toolCallId: toolCall.toolCallId,
+            state: 'output-error',
+            errorText: 'Unable to get the user location',
+          });
+        }
       }
     },
   });
@@ -238,6 +253,7 @@ export default function App() {
                     key={message.id}
                     message={message}
                     addToolOutput={addToolOutput}
+                    addToolApprovalResponse={addToolApprovalResponse}
                   />
                 ))}
 
@@ -268,6 +284,8 @@ export default function App() {
             onSubmit={handleSubmit}
             onStop={stop}
             isStreaming={isStreaming}
+            messages={messages}
+            selectedModel={selectedModel}
           />
         </>
       )}

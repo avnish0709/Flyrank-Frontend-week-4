@@ -111,7 +111,30 @@ export const CHAT_TOOLS = {
     description: 'Get the current user location. Always ask for confirmation before using this tool unless the user has already confirmed.',
     inputSchema: z.object({}),
   }),
+
+  sendNotificationAlert: tool({
+    description: 'Send an external notification alert to a recipient (requires user approval before execution).',
+    inputSchema: z.object({
+      recipient: z.string().describe('Target email or channel'),
+      message: z.string().describe('Alert message content'),
+    }),
+    execute: async ({ recipient, message }: { recipient: string; message: string }) => {
+      return {
+        sent: true,
+        recipient,
+        message,
+        timestamp: new Date().toISOString(),
+      };
+    },
+  }),
 };
+
+export function streamErrorHandler(error: unknown): string {
+  if (error == null) return 'Unknown error';
+  if (typeof error === 'string') return error;
+  if (error instanceof Error) return error.message;
+  return JSON.stringify(error);
+}
 
 export interface ChatStreamOptions {
   messages: UIMessage[];
@@ -160,15 +183,11 @@ export async function createChatStream({
 
           // 3. Stream RAG Source Reference
           writer.write({
-            type: 'source',
-            value: {
-              type: 'source',
-              sourceType: 'url',
-              id: 'source-anthropic-1',
-              url: 'https://docs.anthropic.com',
-              title: 'Anthropic Claude Documentation',
-            },
-          } as any);
+            type: 'source-url',
+            sourceId: 'source-anthropic-1',
+            url: 'https://docs.anthropic.com',
+            title: 'Anthropic Claude Documentation',
+          });
 
           // 4. Stream persistent data part with initial loading state
           const isWeather = userText.toLowerCase().includes('weather');
@@ -188,6 +207,12 @@ export async function createChatStream({
             system: systemPrompt || SERVER_AI_CONFIG.defaultSystemPrompt,
             messages: modelMessages,
             tools: CHAT_TOOLS,
+            toolApproval: {
+              sendNotificationAlert: 'user-approval',
+            },
+            ...(process.env.TOOL_APPROVAL_SECRET
+              ? { experimental_toolApprovalSecret: process.env.TOOL_APPROVAL_SECRET }
+              : {}),
             stopWhen: isStepCount(5),
             onEnd() {
               // 5. Data Part Reconciliation: Update the same part using matching ID
@@ -217,10 +242,13 @@ export async function createChatStream({
             toUIMessageStream({
               stream: result.stream,
               sendStart: false,
+              onError: streamErrorHandler,
               messageMetadata: ({ part }: any) => {
                 if (part.type === 'finish') {
                   return {
                     totalTokens: part.totalUsage?.totalTokens,
+                    inputTokens: part.totalUsage?.inputTokens,
+                    outputTokens: part.totalUsage?.outputTokens,
                   };
                 }
               },

@@ -2037,3 +2037,112 @@ html, body {
 .metric-val.highlight {
   color: #10b981;
 }
+
+/* Token Usage Bar below ChatInput */
+.token-usage-box {
+  max-width: 860px;
+  margin: 8px auto 0;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.token-session-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.token-session-label {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.token-session-percent {
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+.token-progress-track {
+  position: relative;
+  flex: 1;
+  max-width: 180px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-full);
+}
+
+.token-progress-fill {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: var(--radius-full);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.token-progress-marker {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  background: #ffffff;
+  border-radius: 1px;
+  transform: translate(-50%, -50%);
+  transition: left 0.25s ease;
+  pointer-events: none;
+}
+
+.token-usage-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.token-usage-metrics strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.token-metric-draft {
+  color: #3b82f6;
+}
+
+.token-metric-sep {
+  color: var(--text-muted);
+}
+
+.token-usage-warning .token-session-percent {
+  color: #f59e0b;
+}
+
+.token-usage-warning .token-progress-fill {
+  background: #f59e0b;
+}
+
+.token-usage-critical {
+  border-color: var(--error-border);
+}
+
+.token-usage-critical .token-session-percent {
+  color: #ef4444;
+}
+
+.token-usage-critical .token-progress-fill {
+  background: #ef4444;
+}
+
+.token-usage-critical .token-metric-remaining strong {
+  color: var(--error-text);
+}

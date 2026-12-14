@@ -1,5 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { ArrowUp, Square } from 'lucide-react';
+import type { MyUIMessage } from '../types/ai';
+import { TokenUsageBar } from './TokenUsageBar';
 
 interface ChatInputProps {
   input: string;
@@ -8,6 +10,8 @@ interface ChatInputProps {
   onStop: () => void;
   isStreaming: boolean;
   disabled?: boolean;
+  messages: MyUIMessage[];
+  selectedModel: string;
 }
 
 export const ChatInput: React.FC<ChatInputProps> = ({
@@ -17,6 +21,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   onStop,
   isStreaming,
   disabled = false,
+  messages,
+  selectedModel,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -80,6 +86,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           </div>
         </div>
       </div>
+
+      <TokenUsageBar
+        messages={messages}
+        selectedModel={selectedModel}
+        draftInput={input}
+      />
     </div>
   );
 };

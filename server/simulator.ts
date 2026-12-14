@@ -90,15 +90,11 @@ export function createSimulatedStream({
 
         // 2. Stream RAG Source Reference
         safeEnqueue({
-          type: 'source',
-          value: {
-            type: 'source',
-            sourceType: 'url',
-            id: `source-doc-${Date.now()}`,
-            url: 'https://ai-sdk.dev/docs/ai-sdk-ui/streaming-data',
-            title: 'AI SDK Docs: Streaming Custom Data & Reconciliation',
-          },
-        } as any);
+          type: 'source-url',
+          sourceId: `source-doc-${Date.now()}`,
+          url: 'https://ai-sdk.dev/docs/ai-sdk-ui/streaming-data',
+          title: 'AI SDK Docs: Streaming Custom Data & Reconciliation',
+        });
 
         // 1. Weather Generative UI Flow (Calls displayWeather)
         if (flowType === 'weather') {
@@ -157,6 +153,11 @@ export function createSimulatedStream({
           )
             return;
           await new Promise((r) => setTimeout(r, 200));
+
+          // Start a new step for the post-tool text response so useChat's
+          // lastAssistantMessageIsCompleteWithToolCalls does not re-submit in a loop
+          if (!safeEnqueue({ type: 'finish-step' })) return;
+          if (!safeEnqueue({ type: 'start-step' })) return;
 
           // Model provides accompanying conversational markdown
           if (!safeEnqueue({ type: 'text-start', id: 'text-0' })) return;
@@ -249,6 +250,9 @@ export function createSimulatedStream({
             return;
           await new Promise((r) => setTimeout(r, 200));
 
+          if (!safeEnqueue({ type: 'finish-step' })) return;
+          if (!safeEnqueue({ type: 'start-step' })) return;
+
           if (!safeEnqueue({ type: 'text-start', id: 'text-0' })) return;
           const text = `Here is the live market card for **${quote.companyName} (${symbol})**. The stock is trading at **$${quote.price.toFixed(2)}** (${quote.change >= 0 ? '+' : ''}${quote.changePercent}%).`;
           for (const token of text.split(/(\s+)/)) {
@@ -291,6 +295,7 @@ export function createSimulatedStream({
 
         // 4. User confirmed -> Execute getLocation
         if (flowType === 'executeLocation') {
+          if (!safeEnqueue({ type: 'start-step' })) return;
           if (!safeEnqueue({ type: 'reasoning-start', id: 'reasoning-0' })) return;
           const reasoning = `Confirmation received. Triggering client-side "getLocation" tool.`;
           for (const word of reasoning.split(' ')) {
@@ -317,6 +322,7 @@ export function createSimulatedStream({
 
         // 5. Location output available
         if (flowType === 'locationComplete') {
+          if (!safeEnqueue({ type: 'start-step' })) return;
           if (!safeEnqueue({ type: 'text-start', id: 'text-0' })) return;
           const loc = locationPart.output || 'San Francisco, CA';
           const text = `Thank you for confirming! Your current location is **${loc}**.`;

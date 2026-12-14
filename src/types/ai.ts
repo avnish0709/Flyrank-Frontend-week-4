@@ -6,6 +6,8 @@ export const messageMetadataSchema = z.object({
   createdAt: z.number().optional(),
   model: z.string().optional(),
   totalTokens: z.number().optional(),
+  inputTokens: z.number().optional(),
+  outputTokens: z.number().optional(),
   latencyMs: z.number().optional(),
 });
 

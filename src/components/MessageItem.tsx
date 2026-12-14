@@ -20,6 +20,7 @@ import {
   Clock,
   Zap,
 } from 'lucide-react';
+import { isToolOutputErrorUIPart } from 'ai';
 import type { MyUIMessage } from '../types/ai';
 import { Weather } from './generative/Weather';
 import { Stock } from './generative/Stock';
@@ -27,9 +28,14 @@ import { Stock } from './generative/Stock';
 interface MessageItemProps {
   message: MyUIMessage;
   addToolOutput?: (options: any) => void;
+  addToolApprovalResponse?: (options: { id: string; approved: boolean; reason?: string }) => void;
 }
 
-export const MessageItem: React.FC<MessageItemProps> = ({ message, addToolOutput }) => {
+export const MessageItem: React.FC<MessageItemProps> = ({
+  message,
+  addToolOutput,
+  addToolApprovalResponse,
+}) => {
   const isUser = message.role === 'user';
   const [copied, setCopied] = useState(false);
   const [isReasoningOpen, setIsReasoningOpen] = useState(true);
@@ -40,7 +46,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({ message, addToolOutput
         .map((p: any) => {
           if (p.type === 'text') return p.text;
           if (p.type === 'reasoning') return `[Thinking: ${p.text}]`;
-          if (p.type === 'source') return `[Source: ${p.title || p.url || ''}]`;
+          if (p.type === 'source-url' || p.type === 'source') return `[Source: ${p.title || p.url || ''}]`;
           if (p.type === 'data-weather') return `[Weather Telemetry: ${p.data?.city} - ${p.data?.weather || p.data?.status || ''}]`;
           if (typeof p.type === 'string' && p.type.startsWith('tool-')) {
             return `[Tool: ${p.type.replace('tool-', '')} - Output: ${JSON.stringify(p.output || p.input || '')}]`;
@@ -308,11 +314,89 @@ export const MessageItem: React.FC<MessageItemProps> = ({ message, addToolOutput
                       </div>
                     </div>
                     <div className="tool-card-body">
-                      {part.state === 'output-available' ? (
+                      {part.state === 'approval-requested' && part.approval && (
+                        part.approval.isAutomatic ? (
+                          <div className="tool-loading">
+                            Checking automatic approval for {toolName}...
+                          </div>
+                        ) : (
+                          <div className="confirmation-action-wrap">
+                            <p className="confirmation-prompt-text">
+                              Approve server execution of <strong>{toolName}</strong>?
+                            </p>
+                            {part.approval.requestReason && (
+                              <p className="confirmation-prompt-text">{part.approval.requestReason}</p>
+                            )}
+                            {part.input !== undefined && (
+                              <pre className="tool-json-pre">
+                                {JSON.stringify(part.input, null, 2)}
+                              </pre>
+                            )}
+                            <div className="confirmation-btn-group">
+                              <button
+                                type="button"
+                                className="confirm-btn yes"
+                                onClick={() =>
+                                  addToolApprovalResponse?.({
+                                    id: part.approval.id,
+                                    approved: true,
+                                  })
+                                }
+                              >
+                                <CheckCircle2 size={15} />
+                                <span>Approve</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="confirm-btn no"
+                                onClick={() =>
+                                  addToolApprovalResponse?.({
+                                    id: part.approval.id,
+                                    approved: false,
+                                  })
+                                }
+                              >
+                                <XCircle size={15} />
+                                <span>Deny</span>
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      )}
+
+                      {part.state === 'approval-responded' && part.approval && (
+                        <div className="tool-result-row">
+                          <span className="result-label">Approval:</span>
+                          <span
+                            className={`result-tag ${part.approval.approved ? 'approved' : 'denied'}`}
+                          >
+                            {part.approval.isAutomatic ? 'Auto-' : ''}
+                            {part.approval.approved ? 'Approved' : 'Denied'}
+                            {part.approval.reason ? ` (${part.approval.reason})` : ''}
+                          </span>
+                        </div>
+                      )}
+
+                      {part.state === 'output-denied' && (
+                        <div className="tool-denied">
+                          Execution of {toolName} was denied.
+                          {part.approval?.reason ? ` Reason: ${part.approval.reason}` : ''}
+                        </div>
+                      )}
+
+                      {isToolOutputErrorUIPart(part) && (
+                        <div className="tool-error" role="alert">
+                          {toolName} error: {part.errorText}
+                        </div>
+                      )}
+
+                      {part.state === 'output-available' && (
                         <pre className="tool-json-pre">
                           {JSON.stringify(part.output, null, 2)}
                         </pre>
-                      ) : (
+                      )}
+
+                      {(part.state === 'input-streaming' || part.state === 'input-available') && (
                         <div className="tool-loading">Executing tool {toolName}...</div>
                       )}
                     </div>
@@ -321,7 +405,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({ message, addToolOutput
               }
 
               // 8. RAG Source Reference Part
-              if (part.type === 'source') {
+              if (part.type === 'source-url' || part.type === 'source') {
                 const url = part.url || part.source?.url || part.value?.url || '#';
                 const title = part.title || part.source?.title || part.value?.title || url;
                 return (
