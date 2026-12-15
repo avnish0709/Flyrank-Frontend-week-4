@@ -64,32 +64,59 @@ A production-grade, full-stack AI streaming chat interface powered by **Anthropi
 ```text
 ├── netlify/
 │   └── functions/
-│       └── chat.ts           # Serverless streaming endpoint for Netlify deployment
+│       ├── chat.ts                 # Netlify serverless endpoint for /api/chat
+│       ├── completion.ts           # Netlify serverless endpoint for /api/completion
+│       └── notifications.ts        # Netlify serverless endpoint for structured object streaming
+├── public/
+│   ├── favicon.svg
+│   └── icons.svg
 ├── server/
 │   ├── config/
-│   │   └── ai.ts             # Backend AI configuration & API key validation
-│   ├── chat-handler.ts       # Shared streaming handler (Claude API + Simulator)
-│   ├── index.ts              # Standalone Express backend server
-│   └── simulator.ts          # Zero-cost realistic streaming response simulator
+│   │   └── ai.ts                   # Backend AI config, API key check, & global warning logger
+│   ├── chat-handler.ts             # Shared chat streaming handler (Claude API + tools + approvals)
+│   ├── completion-handler.ts       # Text completion streaming handler (/api/completion)
+│   ├── index.ts                    # Standalone Express backend server
+│   ├── object-handler.ts           # Structured object streaming handler
+│   └── simulator.ts                # Zero-cost SSE streaming simulator fallback
 ├── src/
+│   ├── assets/                     # Static image & SVG assets
 │   ├── components/
-│   │   ├── ChatInput.tsx     # Auto-expanding textarea with Send & Stop controls
-│   │   ├── EmptyState.tsx    # Welcome screen with starter suggestion cards
-│   │   ├── Header.tsx        # Top navigation, model selector, & chat clearing
-│   │   ├── MessageItem.tsx   # Markdown message bubble with reasoning collapse & copy
-│   │   └── ThinkingIndicator.tsx # Animated pulsing dots while awaiting response
+│   │   ├── generative/
+│   │   │   ├── Stock.tsx           # Generative UI stock card
+│   │   │   └── Weather.tsx         # Generative UI weather card
+│   │   ├── ChatInput.tsx           # Auto-expanding message composer + TokenUsageBar
+│   │   ├── CompletionView.tsx      # Completion Studio (useCompletion)
+│   │   ├── EmptyState.tsx          # Welcome screen with starter prompts
+│   │   ├── Header.tsx              # Top bar, mode switcher, model selector, & Clear Chat
+│   │   ├── MessageItem.tsx         # Message bubbles, reasoning, tools, approvals, & citations
+│   │   ├── ObjectView.tsx          # Structured Object Studio (useObject)
+│   │   ├── ThinkingIndicator.tsx   # Pulsing loading indicator
+│   │   └── TokenUsageBar.tsx       # Session token usage & remaining context window bar
 │   ├── config/
-│   │   └── ai.ts             # Client-side model configurations & system prompts
+│   │   └── ai.ts                   # Client model list (with contextWindow) & system prompt
 │   ├── hooks/
-│   │   └── useAutoScroll.ts  # Smart scroll hook with user-scroll detection
-│   ├── App.tsx               # Root chat orchestrator with useChat integration
-│   ├── index.css             # Design system with dark theme tokens & styles
-│   └── main.tsx              # React DOM entry point
-├── .env.example              # Environment variables template
-├── netlify.toml              # Netlify build & functions configuration
-├── package.json              # Dependencies and run scripts
-├── tsconfig.json             # TypeScript project references
-└── vite.config.ts            # Vite config with integrated /api/chat middleware
+│   │   └── useAutoScroll.ts        # Smart auto-scroll hook
+│   ├── schemas/
+│   │   └── notifications.ts        # Zod schema for structured notifications
+│   ├── types/
+│   │   └── ai.ts                   # MyUIMessage & MessageMetadata schemas
+│   ├── utils/
+│   │   └── tokens.ts               # Token usage & draft token calculation helpers
+│   ├── App.tsx                     # Root app with useChat, error recovery, & studio modes
+│   ├── index.css                   # Dark glassmorphic design system & component styles
+│   └── main.tsx                    # React DOM entry point
+├── .env                            # Local environment variables (gitignored)
+├── .env.example                    # Environment variables template
+├── .gitignore
+├── .oxlintrc.json                  # Oxlint configuration
+├── index.html
+├── netlify.toml                    # Netlify build & functions config
+├── package.json
+├── README.md
+├── tsconfig.app.json
+├── tsconfig.json
+├── tsconfig.node.json
+└── vite.config.ts                  # Vite config with /api/* dev middleware
 ```
 
 ---
